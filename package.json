@@ -17,9 +17,10 @@
     "apps:version:check": "node scripts/bump-app-version.mjs --check",
     "apps:bump:dry": "node scripts/bump-app-version.mjs --dry-run",
     "apps:bump": "node scripts/bump-app-version.mjs",
-    "dev": "vite --host 127.0.0.1 --port 1432",
+    "dev": "vite",
     "test": "node --test \"scripts/tests/**/*.test.mjs\"",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "tauri:dev": "node scripts/tauri-dev.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
