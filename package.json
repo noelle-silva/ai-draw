@@ -20,7 +20,7 @@
     "apps:bump": "node scripts/bump-app-version.mjs",
     "dev": "vite",
     "test": "node --test \"scripts/tests/**/*.test.mjs\"",
-    "tauri": "tauri",
+    "tauri": "node scripts/tauri.mjs",
     "tauri:dev": "node scripts/tauri-dev.mjs"
   },
   "dependencies": {
