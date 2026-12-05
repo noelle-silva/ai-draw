@@ -16,7 +16,7 @@
           "to": "ai-draw-app.exe"
         },
         {
-          "from": "src-tauri/target/release/ai-draw-backend.exe",
+          "from": "src-tauri/binaries/ai-draw-backend-x86_64-pc-windows-msvc.exe",
           "to": "ai-draw-backend.exe"
         },
         {
@@ -39,7 +39,7 @@
           "to": "ai-draw-app.exe"
         },
         {
-          "from": "src-tauri/target/debug/ai-draw-backend.exe",
+          "from": "src-tauri/binaries/ai-draw-backend-x86_64-pc-windows-msvc.exe",
           "to": "ai-draw-backend.exe"
         },
         {
