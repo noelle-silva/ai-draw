@@ -267,7 +267,7 @@ async page => {
   await openButton.click()
   const surface = panelName === 'settings'
     ? page.getByRole('dialog').filter({ hasText: '设置' }).first()
-    : page.getByRole('menu').first()
+    : page.getByRole('button', { name: '关闭', exact: true }).first()
   await surface.waitFor({ state: 'visible', timeout: 15000 })
   await page.keyboard.press('Escape')
   await surface.waitFor({ state: 'hidden', timeout: 15000 })
