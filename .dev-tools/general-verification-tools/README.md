@@ -10,6 +10,8 @@
 | --- | --- | --- |
 | [`verify-static-lint`](verify-static-lint/README.md) | `node .dev-tools/general-verification-tools/verify-static-lint/run.mjs` | 三语言统一静态检查：`tsc --noEmit`、`eslint .`、Go `golangci-lint`、Rust `cargo clippy -- -D warnings`；`--rust-test` 复用同一零污染保护执行 Rust 单测 |
 | [`verify-secret-scan`](verify-secret-scan/README.md) | `node .dev-tools/general-verification-tools/verify-secret-scan/run.mjs` | 静态密钥扫描：以仓根 `.gitleaks.toml`（继承上游默认规则集）扫描工作树、暂存区与全量历史，命中内容强制脱敏 |
+| [`verify-ui-light`](verify-ui-light/README.md) | `node .dev-tools/general-verification-tools/verify-ui-light/run.mjs` | 轻量快检档界面验收：`eucli-inst` 托管 Go 侧车与 Vite 开发服务器，无头 `playwright-cli` 完成真实交互与持久化回环 |
+| [`verify-desktop-silent`](verify-desktop-silent/README.md) | `node .dev-tools/general-verification-tools/verify-desktop-silent/run.mjs` | 完整静默实机档验收：租约临时目录组装桌面副本，静默启动 Tauri + WebView2，核验隐藏窗口、真机 CDP、隔离目录与进程树清零 |
 
 ## `eucli-run` 封装入口
 
@@ -24,6 +26,11 @@
 
 - `atom-secret-scan`：以仓根 `.gitleaks.toml` 依次执行 `dir`、`staged`、`git` 三种范围的静态密钥扫描（默认 `all`）；
 - `atom-test-secret-scan`：密钥扫描原子的参数解析、三级定位与真实 `gitleaks` 负向反证单测。
+
+界面验收相关动作：
+
+- `atom-ui-light`：经 `launch/eucli-inst.toml` 托管 Go 侧车与 Vite，无头驱动真实页面完成交互与持久化回环；
+- `atom-desktop-silent`：经 `launch/eucli-inst-desktop.toml` 在租约临时目录组装并静默启动真实 Tauri 客户端，完成隐藏窗口、真机 CDP 与进程树清零核验。
 
 在仓库根运行封装：
 

@@ -6,7 +6,9 @@ import { AiDrawApp, type AiDrawRuntimeCommand } from '../ui/App'
 import { createAiDrawDirectGateway } from '../gateway/createAiDrawDirectGateway'
 import type { AiDrawGateway, AiDrawWindowControlActions } from '../gateway/types'
 import { AI_DRAW_DIRECT_PROTOCOL_VERSION } from '../shared/protocol'
-import { tauriClipboard } from './tauriClipboard'
+import { isTauriRuntime, tauriClipboard } from './tauriClipboard'
+
+export { isTauriRuntime }
 
 type BackendEndpoint = {
   url: string
@@ -33,12 +35,46 @@ type FwLaunchInfo = {
   mode: string
 }
 
-const TAURI_WINDOW = getCurrentWindow()
+export type AiDrawDevEndpoint = {
+  url: string
+  token: string
+  dataDir: string
+}
+
+const DEV_ENDPOINT_PATH = '/__ai_draw_dev_endpoint'
+const BROWSER_DEV_MODE = 'browser-dev'
+
+function getTauriWindowSafe() {
+  if (!isTauriRuntime()) return null
+  try {
+    return getCurrentWindow()
+  } catch {
+    return null
+  }
+}
+
+function isBrowserDevBridge() {
+  return import.meta.env.DEV && !isTauriRuntime()
+}
+
+// 开发桥接端点只由 Vite 开发服务器在托管模式下提供；正式构建不会走到这里。
+export async function readAiDrawDevEndpoint(): Promise<AiDrawDevEndpoint> {
+  const response = await fetch(DEV_ENDPOINT_PATH, { cache: 'no-store' })
+  if (!response.ok) throw new Error(`开发桥接端点不可用（HTTP ${response.status}）`)
+  const payload: any = await response.json().catch(() => null)
+  const url = String(payload?.url || '').trim()
+  const token = String(payload?.token || '').trim()
+  const dataDir = String(payload?.dataDir || '').trim()
+  if (!url || !token || !dataDir) throw new Error('开发桥接端点响应不完整')
+  return { url, token, dataDir }
+}
+
+const TAURI_WINDOW = getTauriWindowSafe()
 
 const WINDOW_CONTROL_ACTIONS: AiDrawWindowControlActions = {
-  minimize: () => TAURI_WINDOW.minimize(),
-  toggleMaximize: () => TAURI_WINDOW.toggleMaximize(),
-  closeToTray: () => invoke('hide_to_tray'),
+  minimize: () => TAURI_WINDOW?.minimize(),
+  toggleMaximize: () => TAURI_WINDOW?.toggleMaximize(),
+  closeToTray: () => (isTauriRuntime() ? invoke('hide_to_tray') : Promise.resolve()),
 }
 
 const COMMAND_LABELS: Record<string, string> = {
@@ -84,19 +120,38 @@ export function App() {
     const gateway = await createAiDrawDirectGateway({
       loadEndpoint: loadBackendEndpoint,
       host: {
-        back: () => invoke('hide_to_tray'),
+        back: async () => {
+          if (isTauriRuntime()) await invoke('hide_to_tray')
+        },
         toast: showToast,
-        startDragging: () => getCurrentWindow().startDragging(),
+        startDragging: async () => {
+          if (!TAURI_WINDOW) return
+          try {
+            await TAURI_WINDOW.startDragging()
+          } catch {
+            // 非 Tauri 环境没有可拖拽窗口，安全忽略。
+          }
+        },
         clipboard: tauriClipboard,
-        pickOutputDir: () => invoke<string | null>('pick_output_dir'),
-        pickExportDir: () => invoke<string | null>('pick_export_dir'),
-        openOutputDir: (path) => invoke('open_output_dir', { path }),
+        pickOutputDir: async () => (isTauriRuntime() ? invoke<string | null>('pick_output_dir') : null),
+        pickExportDir: async () => (isTauriRuntime() ? invoke<string | null>('pick_export_dir') : null),
+        openOutputDir: async (path) => {
+          if (isTauriRuntime()) await invoke('open_output_dir', { path })
+        },
       },
     })
     return gateway
   }, [showToast])
 
   const refreshDataDirStatus = React.useCallback(async () => {
+    if (!isTauriRuntime()) {
+      const endpoint = await readAiDrawDevEndpoint().catch(() => null)
+      const status: DataDirStatus | null = endpoint
+        ? { dataDir: endpoint.dataDir, defaultDataDir: endpoint.dataDir, writable: true }
+        : null
+      setDataDirStatus(status)
+      return status
+    }
     const status = await invoke<DataDirStatus>('data_dir_status').catch(() => null)
     setDataDirStatus(status)
     return status
@@ -107,9 +162,10 @@ export function App() {
     setBootStatus('booting')
     setBootError('')
     try {
-      const launchInfo = await invoke<FwLaunchInfo>('fw_launch_info').catch(() => null)
-      const normalizedLaunchInfo = normalizeLaunchInfo(launchInfo)
-      await invoke('restart_backend')
+      const runtime = isTauriRuntime()
+      const launchInfo = runtime ? await invoke<FwLaunchInfo>('fw_launch_info').catch(() => null) : null
+      const normalizedLaunchInfo = resolveLaunchInfo(launchInfo)
+      if (runtime) await invoke('restart_backend')
       const nextGateway = await bootGateway()
       nextGateway.windowControls = {
         standalone: normalizedLaunchInfo.standalone,
@@ -131,6 +187,10 @@ export function App() {
   }, [bootGateway, refreshDataDirStatus])
 
   const pickDataDirAndRetry = React.useCallback(async () => {
+    if (!isTauriRuntime()) {
+      showToast('浏览器开发桥接模式不支持切换数据目录')
+      return
+    }
     setRepairing(true)
     try {
       const status = await invoke<DataDirStatus | null>('pick_data_dir')
@@ -144,20 +204,23 @@ export function App() {
     } finally {
       setRepairing(false)
     }
-  }, [refreshDataDirStatus, retryBoot])
+  }, [refreshDataDirStatus, retryBoot, showToast])
 
   React.useEffect(() => {
     let disposed = false
     let unlisten: (() => void) | null = null
 
     async function boot() {
+      const runtime = isTauriRuntime()
       try {
-        const info = await invoke<FwLaunchInfo>('fw_launch_info').catch(() => null)
-        const normalizedLaunchInfo = normalizeLaunchInfo(info)
-        const command = await invoke<string | null>('fw_initial_command').catch(() => null)
+        const info = runtime ? await invoke<FwLaunchInfo>('fw_launch_info').catch(() => null) : null
+        const normalizedLaunchInfo = resolveLaunchInfo(info)
+        const command = runtime ? await invoke<string | null>('fw_initial_command').catch(() => null) : null
         if (!disposed) handleCommand(command)
-        unlisten = await listen<{ command?: string }>('fw-app-command', event => handleCommand(event.payload?.command))
-        await invoke('app_ready').catch(() => {})
+        if (runtime) {
+          unlisten = await listen<{ command?: string }>('fw-app-command', event => handleCommand(event.payload?.command))
+          await invoke('app_ready').catch(() => {})
+        }
 
         const gateway = await bootGateway()
         if (disposed) {
@@ -179,7 +242,7 @@ export function App() {
         setBootStatus('error')
         setBootError(String(error?.message || error || 'AI 绘图启动失败'))
         await refreshDataDirStatus()
-        await invoke('app_ready').catch(() => {})
+        if (runtime) await invoke('app_ready').catch(() => {})
       }
     }
 
@@ -226,8 +289,17 @@ function normalizeLaunchInfo(raw: FwLaunchInfo | null): FwLaunchInfo {
   }
 }
 
+function resolveLaunchInfo(raw: FwLaunchInfo | null): FwLaunchInfo {
+  if (!isTauriRuntime()) {
+    return { launched: false, standalone: false, mode: BROWSER_DEV_MODE }
+  }
+  return normalizeLaunchInfo(raw)
+}
+
 async function loadBackendEndpoint() {
-  const endpoint = await invoke<BackendEndpoint>('backend_endpoint')
+  const endpoint = isTauriRuntime()
+    ? await invoke<BackendEndpoint>('backend_endpoint')
+    : await readBackendDevEndpoint()
   return {
     mode: 'direct',
     transport: 'local-websocket',
@@ -235,6 +307,12 @@ async function loadBackendEndpoint() {
     url: endpoint.url,
     token: endpoint.token,
   }
+}
+
+async function readBackendDevEndpoint(): Promise<BackendEndpoint> {
+  if (!isBrowserDevBridge()) throw new Error('非 Tauri 运行环境且未启用开发桥接')
+  const endpoint = await readAiDrawDevEndpoint()
+  return { url: endpoint.url, token: endpoint.token }
 }
 
 function BootFallback(props: {
