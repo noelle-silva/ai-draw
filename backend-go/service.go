@@ -168,7 +168,7 @@ func (svc *service) normalizeShardValue(key string, value any) (any, error) {
 	}
 	paths, err := svc.referenceImages.list()
 	if err != nil {
-		return value, nil
+		return nil, err
 	}
 	return normalizeRefLibraryIndexPaths(value, paths), nil
 }

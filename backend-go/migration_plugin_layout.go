@@ -75,7 +75,7 @@ func (svc *service) normalizeStoredRefLibraryIndex() error {
 	}
 	paths, err := svc.referenceImages.list()
 	if err != nil {
-		return nil
+		return err
 	}
 	normalized := normalizeRefLibraryIndexPaths(value, paths)
 	return svc.store.write(indexPath, normalized)

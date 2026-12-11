@@ -81,7 +81,7 @@ export function createBackendShardedStorage(options: { dataDir: string; filesDat
       await ensureReady()
       return options.store.read<T>(fileForKey(key))
     },
-    async write<T>(key, value) {
+    async write(key, value) {
       await ensureReady()
       await options.store.write(fileForKey(key), value)
     },

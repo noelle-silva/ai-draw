@@ -19,12 +19,19 @@ func TestDirectServerRequiresTokenAndHelloBeforeRequests(t *testing.T) {
 	defer httpServer.Close()
 
 	wsURL := "ws" + strings.TrimPrefix(httpServer.URL, "http")
-	if conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil); err == nil {
-		_ = conn.Close()
+	probeConn, probeResp, probeErr := websocket.DefaultDialer.Dial(wsURL, nil)
+	if probeResp != nil {
+		_ = probeResp.Body.Close()
+	}
+	if probeErr == nil {
+		_ = probeConn.Close()
 		t.Fatalf("expected missing token dial to fail")
 	}
 
-	conn, _, err := websocket.DefaultDialer.Dial(wsURL+"?token=token", nil)
+	conn, resp, err := websocket.DefaultDialer.Dial(wsURL+"?token=token", nil)
+	if resp != nil {
+		_ = resp.Body.Close()
+	}
 	if err != nil {
 		t.Fatalf("dial failed: %v", err)
 	}
@@ -62,12 +69,18 @@ func TestDirectServerBroadcastOnlyAfterHello(t *testing.T) {
 	defer httpServer.Close()
 	wsURL := "ws" + strings.TrimPrefix(httpServer.URL, "http") + "?token=token"
 
-	helloConn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	helloConn, helloResp, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	if helloResp != nil {
+		_ = helloResp.Body.Close()
+	}
 	if err != nil {
 		t.Fatalf("dial hello conn failed: %v", err)
 	}
 	defer helloConn.Close()
-	plainConn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	plainConn, plainResp, err := websocket.DefaultDialer.Dial(wsURL, nil)
+	if plainResp != nil {
+		_ = plainResp.Body.Close()
+	}
 	if err != nil {
 		t.Fatalf("dial plain conn failed: %v", err)
 	}

@@ -138,16 +138,6 @@ func (input imageGenerationInput) provider() generationProvider {
 	return generationProvider{}
 }
 
-func (input imageGenerationInput) prompt() string {
-	if input.Local != nil {
-		return input.Local.Prompt
-	}
-	if input.Normal != nil {
-		return input.Normal.Prompt
-	}
-	return ""
-}
-
 func (input imageGenerationInput) autoSave() bool {
 	if input.Local != nil {
 		return input.Local.AutoSave

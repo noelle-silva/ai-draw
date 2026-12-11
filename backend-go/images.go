@@ -233,7 +233,7 @@ func copyFileNoOverwrite(sourcePath string, targetPath string) error {
 	if err != nil {
 		return err
 	}
-	defer input.Close()
+	defer func() { _ = input.Close() }()
 
 	output, err := os.OpenFile(targetPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
@@ -284,14 +284,6 @@ func normalizeImageInput(input string) (string, []byte, error) {
 		mime = inferMime(bytes)
 	}
 	return mime, bytes, nil
-}
-
-func normalizeImageBase64(input string) string {
-	_, bytes, err := normalizeImageInput(input)
-	if err != nil {
-		return ""
-	}
-	return base64.StdEncoding.EncodeToString(bytes)
 }
 
 func inferMime(bytes []byte) string {
