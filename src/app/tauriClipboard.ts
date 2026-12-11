@@ -7,13 +7,48 @@ type TauriClipboardImage = {
   rgba: () => Promise<Uint8Array>
 }
 
+// 浏览器开发桥接没有 Tauri 宿主：复制能力降级到浏览器剪贴板，读取能力明确拒绝。
+export function isTauriRuntime(): boolean {
+  if (typeof window === 'undefined') return false
+  const internals = (window as any).__TAURI_INTERNALS__
+  return !!internals && typeof internals === 'object'
+}
+
 export const tauriClipboard = {
-  writeText: (text: string) => writeText(String(text || '')),
-  writeImage: async (dataUrl: string) => writeImage(await dataUrlToTauriImage(dataUrl)),
-  readImage: async (): Promise<AiDrawPickedImage | null> => ({
-    name: '剪贴板图片.png',
-    dataUrl: await tauriClipboardImageToPngDataUrl(await readImage()),
-  }),
+  writeText: async (text: string) => {
+    if (!isTauriRuntime()) {
+      await writeBrowserText(String(text || ''))
+      return
+    }
+    await writeText(String(text || ''))
+  },
+  writeImage: async (dataUrl: string) => {
+    if (!isTauriRuntime()) {
+      await writeBrowserImage(dataUrl)
+      return
+    }
+    await writeImage(await dataUrlToTauriImage(dataUrl))
+  },
+  readImage: async (): Promise<AiDrawPickedImage | null> => {
+    if (!isTauriRuntime()) throw new Error('当前环境不支持读取剪贴板图片')
+    return {
+      name: '剪贴板图片.png',
+      dataUrl: await tauriClipboardImageToPngDataUrl(await readImage()),
+    }
+  },
+}
+
+async function writeBrowserText(text: string) {
+  if (!navigator.clipboard?.writeText) throw new Error('当前环境不支持复制文本')
+  await navigator.clipboard.writeText(text)
+}
+
+async function writeBrowserImage(dataUrl: string) {
+  const ClipboardItemCtor = (window as any).ClipboardItem
+  if (!navigator.clipboard?.write || !ClipboardItemCtor) throw new Error('当前环境不支持复制图片')
+  const response = await fetch(dataUrl)
+  const blob = await response.blob()
+  await navigator.clipboard.write([new ClipboardItemCtor({ [blob.type || 'image/png']: blob })])
 }
 
 async function dataUrlToTauriImage(dataUrl: string) {

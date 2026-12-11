@@ -19,6 +19,14 @@
 
 三项都可省略；整个文件不存在时，App 按默认方式启动。
 
+## eucli-inst 隔离托管清单
+
+- `eucli-inst.toml`：轻量快检档。命名端口 `web`，租约目录为 `data`、`temp`、`logs`、`evidence`；`dev-web` 进程读取 `AI_DRAW_HARNESS_*` 环境变量拉起 Go 侧车与 Vite 开发服务器，`{{var.backend_exe}}` 由 `--var backend_exe=<path>` 注入。
+- `eucli-inst-desktop.toml`：完整静默实机档。命名端口 `cdp`，租约目录额外包含 `user_data`；`desktop-silent` 进程把 `{{var.app_dir}}` 复制到租约 `temp/app`，写入 `launch.local.json` 后以 `--fw-launched --fw-action hide` 静默拉起，`{{var.app_dir}}` 由 `--var app_dir=<dir>` 注入。
+- 两份清单都开启 `[protect] git_clean = true`，运行前后核对 `data` 目录与 Git 工作区。
+
+验收入口：[verify-ui-light](../.dev-tools/general-verification-tools/verify-ui-light/README.md) 与 [verify-desktop-silent](../.dev-tools/general-verification-tools/verify-desktop-silent/README.md)。
+
 ## 生效路径
 
 - `pnpm run build:resources`（开发启动与开发构建都会执行）把 `launch.local.json` 复制到开发程序本体旁边；本地没有这份文件时，同时清掉本体旁边残留的旧副本。
