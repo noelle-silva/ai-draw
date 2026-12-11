@@ -43,7 +43,7 @@ func (provider *openAIImageProvider) Generate(ctx context.Context, input imageGe
 		}
 		return imageGenerationResult{}, providerError{Message: err.Error(), Debug: debug}
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	bodyBytes, readErr := io.ReadAll(response.Body)
 	bodyText := string(bodyBytes)
 	if readErr != nil {
@@ -122,7 +122,7 @@ func (provider *openAIImageProvider) fetchHTTPImageDataURL(ctx context.Context, 
 	if err != nil {
 		return "", fmt.Errorf("下载远程图片失败：%w", err)
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		return "", fmt.Errorf("下载远程图片失败：HTTP %d", response.StatusCode)

@@ -24,7 +24,7 @@ export function createJsonStore(fs: BackendFileSystemPort): JsonStore {
         throw new Error(`JSON 解析失败：${filePath}：${String((error as any)?.message || error)}`)
       }
     },
-    write<T>(filePath, value) {
+    write(filePath, value) {
       const prev = writeQueues.get(filePath) || Promise.resolve()
       const next = prev.then(async () => {
         const temp = `${filePath}.tmp-${Date.now()}-${Math.random().toString(16).slice(2)}`

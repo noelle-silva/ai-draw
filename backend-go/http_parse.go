@@ -25,39 +25,57 @@ func parseImageSourceFromHTTPBodyText(bodyText string) string {
 func parseErrorBody(body string) string {
 	var value any
 	if err := json.Unmarshal([]byte(body), &value); err == nil {
-		if object, ok := value.(map[string]any); ok {
-			if errorObject, ok := object["error"].(map[string]any); ok {
-				if message := strings.TrimSpace(asString(errorObject["message"])); message != "" {
-					return message
-				}
-			}
-			if message := strings.TrimSpace(asString(object["message"])); message != "" {
-				return message
-			}
+		if message := extractErrorMessage(value); message != "" {
+			return message
 		}
 	}
 	return strings.TrimSpace(body)
 }
 
-func extractImageFromHTTPJSON(value any) string {
-	if object, ok := value.(map[string]any); ok {
-		if source := extractImageFromCollection(object["data"]); source != "" {
-			return source
-		}
-		if source := extractImageFromCollection(object["images"]); source != "" {
-			return source
-		}
-		if choices, ok := object["choices"].([]any); ok && len(choices) > 0 {
-			if choice, ok := choices[0].(map[string]any); ok {
-				if message, ok := choice["message"].(map[string]any); ok {
-					if source := extractImageFromValue(message["content"], 0); source != "" {
-						return source
-					}
-				}
-			}
+func extractErrorMessage(value any) string {
+	object, ok := value.(map[string]any)
+	if !ok {
+		return ""
+	}
+	if errorObject, ok := object["error"].(map[string]any); ok {
+		if message := strings.TrimSpace(asString(errorObject["message"])); message != "" {
+			return message
 		}
 	}
+	return strings.TrimSpace(asString(object["message"]))
+}
+
+func extractImageFromHTTPJSON(value any) string {
+	object, ok := value.(map[string]any)
+	if !ok {
+		return extractImageFromValue(value, 0)
+	}
+	if source := extractImageFromHTTPObject(object); source != "" {
+		return source
+	}
 	return extractImageFromValue(value, 0)
+}
+
+func extractImageFromHTTPObject(object map[string]any) string {
+	if source := extractImageFromCollection(object["data"]); source != "" {
+		return source
+	}
+	if source := extractImageFromCollection(object["images"]); source != "" {
+		return source
+	}
+	choices, ok := object["choices"].([]any)
+	if !ok || len(choices) == 0 {
+		return ""
+	}
+	choice, ok := choices[0].(map[string]any)
+	if !ok {
+		return ""
+	}
+	message, ok := choice["message"].(map[string]any)
+	if !ok {
+		return ""
+	}
+	return extractImageFromValue(message["content"], 0)
 }
 
 func extractImageFromCollection(value any) string {
