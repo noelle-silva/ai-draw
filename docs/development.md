@@ -26,5 +26,5 @@ pnpm exec tsc --noEmit
 pnpm test
 ```
 
-<!-- edm-dep: package.json @ 2a577f108efb -->
+<!-- edm-dep: package.json @ 0479d3c46800 -->
 <!-- edm-dep: fw-app.json @ 7a4f3f94c433 -->
