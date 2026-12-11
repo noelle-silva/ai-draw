@@ -32,12 +32,12 @@ node .dev-tools/general-verification-tools/verify-ui-property/run.mjs --backend-
 
 | 动作 | 权重 | 说明 |
 | --- | --- | --- |
-| `fill_prompt` | 28 | 向提示词输入框写入由种子派生的文本并回读校验 |
+| `fill_prompt` | 18 | 向提示词输入框写入由种子派生的文本并回读校验 |
 | `nudge_batch_count` | 22 | 点击“批量加一/批量减一” |
-| `toggle_settings_or_tasks_panel` | 18 | 打开设置对话框或任务菜单，确认可见后按 Esc 关闭 |
-| `press_navigation_key` | 16 | 发送方向键、翻页键、Home/End、Tab 等导航按键 |
-| `resize_viewport` | 12 | 在固定视口表中选择并调整窗口尺寸 |
-| `reload_page` | 4 | 重新加载页面并等待工作台恢复就绪 |
+| `toggle_settings_or_tasks_panel` | 22 | 打开设置对话框或任务面板，确认可见后按 Esc 关闭 |
+| `press_navigation_key` | 10 | 发送方向键、翻页键、Home/End、Tab 等导航按键 |
+| `resize_viewport` | 10 | 在固定视口表中选择并调整窗口尺寸 |
+| `reload_page` | 8 | 重新加载页面并等待工作台恢复就绪 |
 
 ## 每步硬不变量
 

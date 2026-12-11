@@ -24,12 +24,12 @@ const MAX_BATCH_COUNT = 20
 
 // 动作空间：权重固定，选择过程只消费 mulberry32 序列。
 const ACTIONS = [
-  { name: 'fill_prompt', weight: 28 },
+  { name: 'fill_prompt', weight: 18 },
   { name: 'nudge_batch_count', weight: 22 },
-  { name: 'toggle_settings_or_tasks_panel', weight: 18 },
-  { name: 'press_navigation_key', weight: 16 },
-  { name: 'resize_viewport', weight: 12 },
-  { name: 'reload_page', weight: 4 },
+  { name: 'toggle_settings_or_tasks_panel', weight: 22 },
+  { name: 'press_navigation_key', weight: 10 },
+  { name: 'resize_viewport', weight: 10 },
+  { name: 'reload_page', weight: 8 },
 ]
 
 const NAVIGATION_KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', 'Tab']
